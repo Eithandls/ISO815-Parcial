@@ -565,21 +565,22 @@ def transacciones_nueva():
 
         # Enviar Notificación de Movimiento al Servicio Complementario C# / .NET
         tipo_inv = db.execute(
-            "SELECT cuenta_contable FROM tipos_inventario WHERE id = ?",
+            "SELECT id, cuenta_contable FROM tipos_inventario WHERE id = ?",
             (articulo['id_tipo_inventario'],)
         ).fetchone()
         cuenta_inv = tipo_inv['cuenta_contable'] if tipo_inv else "1110-01"
-        
+        id_tipo_inv = tipo_inv['id'] if tipo_inv else 0
+
         # Determinación de cuentas contables según el tipo de movimiento
         if tipo == 'Entrada':
             cuenta_debito = cuenta_inv
-            cuenta_credito = "2110-01" # Cuentas por pagar a proveedores
+            cuenta_credito = "2110-01"  # Cuentas por pagar a proveedores
             desc_asiento = f"Entrada de inventario: {articulo['descripcion']} (Cant: {cantidad})"
         elif tipo == 'Salida':
-            cuenta_debito = "5110-01" # Costo de ventas / consumo de inventario
+            cuenta_debito = "5110-01"  # Costo de ventas / consumo de inventario
             cuenta_credito = cuenta_inv
             desc_asiento = f"Salida / consumo de inventario: {articulo['descripcion']} (Cant: {cantidad})"
-        else: # Ajuste
+        else:  # Ajuste
             cuenta_debito = cuenta_inv if cantidad > 0 else "5110-99"
             cuenta_credito = "5110-99" if cantidad > 0 else cuenta_inv
             desc_asiento = f"Ajuste de inventario: {articulo['descripcion']} (Cant: {cantidad})"
@@ -589,6 +590,7 @@ def transacciones_nueva():
         try:
             payload = json.dumps({
                 "transaccionId": id_transaccion,
+                "idTipoInventario": id_tipo_inv,
                 "tipoMovimiento": tipo,
                 "fecha": fecha,
                 "descripcion": desc_asiento,
@@ -604,11 +606,10 @@ def transacciones_nueva():
             )
             with urllib.request.urlopen(req, timeout=1.5) as resp:
                 if resp.status in (200, 201):
-                    flash('Transacción de inventario registrada y contabilizada automáticamente en C# / .NET.', 'success')
+                    flash('Transacción de inventario registrada y contabilizada automáticamente.', 'success')
                 else:
                     flash('Transacción de inventario registrada exitosamente.', 'success')
         except Exception:
-            # Si el servicio C# está temporalmente apagado, la transacción de inventario se conserva íntegra
             flash('Transacción registrada en inventario. (El servicio contable C# no estuvo disponible para sincronización)', 'info')
 
         return redirect(url_for('transacciones_index'))
@@ -618,6 +619,7 @@ def transacciones_nueva():
 
 # ─────────────────────────────────────────
 # SERVICIO COMPLEMENTARIO: INTEGRACIÓN CONTABLE (C# / .NET)
+# El servicio C# corre internamente en 5050; el usuario solo accede a localhost:5000
 # ─────────────────────────────────────────
 
 @app.route('/contabilidad')
@@ -632,26 +634,23 @@ def contabilidad_vista():
     asientos = []
     ws_online = False
     info_servicio = {
-        "Servicio": "Servicio de Integración Contable – C# / ASP.NET Core",
-        "Tecnologia": "C# / ASP.NET Core (.NET 11)",
-        "Estado": "Inactivo / No disponible",
-        "Puerto": 5050,
-        "TotalContabilizados": 0,
-        "TotalErrores": 0,
-        "UltimaComunicacion": "Sin registro",
-        "Descripcion": "Microservicio independiente encargado de procesar los registros contables derivados de las entradas, salidas y ajustes realizados en el inventario."
+        "servicio": "Servicio de Integración Contable – C# / ASP.NET Core",
+        "tecnologia": "C# / ASP.NET Core (.NET 11)",
+        "estado": "Inactivo / No disponible",
+        "puerto": 5050,
+        "totalContabilizados": 0,
+        "totalAsientos": 0,
+        "totalErrores": 0,
+        "ultimaComunicacion": "Sin registro"
     }
 
     try:
-        # 1. Consultar estado general del servicio
         req_info = urllib.request.Request("http://localhost:5050/")
         with urllib.request.urlopen(req_info, timeout=1.5) as resp:
             if resp.status == 200:
-                data = json.loads(resp.read().decode('utf-8'))
-                info_servicio.update(data)
+                info_servicio.update(json.loads(resp.read().decode('utf-8')))
                 ws_online = True
 
-        # 2. Consultar registros contables procesados
         req_asientos = urllib.request.Request("http://localhost:5050/api/contabilidad/asientos")
         with urllib.request.urlopen(req_asientos, timeout=1.5) as resp:
             if resp.status == 200:
@@ -659,26 +658,27 @@ def contabilidad_vista():
     except Exception:
         ws_online = False
 
-    # Calcular métricas del resumen de operaciones
-    total_contabilizados = len(asientos)
+    # Métricas: transacciones únicas contabilizadas (cada TX genera 2 líneas)
     ids_contabilizados = {
-        (a.get('transaccionId') or a.get('TransaccionId')) 
-        for a in asientos 
+        (a.get('transaccionId') or a.get('TransaccionId'))
+        for a in asientos
         if (a.get('transaccionId') or a.get('TransaccionId'))
     }
+    total_contabilizados_tx = len(ids_contabilizados)
 
     if ws_online:
-        pendientes = max(0, total_transacciones_inv - len(ids_contabilizados))
+        pendientes = max(0, total_transacciones_inv - total_contabilizados_tx)
     else:
         pendientes = total_transacciones_inv
 
-    total_errores = info_servicio.get('TotalErrores', info_servicio.get('totalErrores', 0)) if ws_online else 0
+    total_errores = info_servicio.get('totalErrores', 0) if ws_online else 0
 
     resumen = {
-        "contabilizados": total_contabilizados,
+        "contabilizados": total_contabilizados_tx,
         "pendientes": pendientes,
         "errores": total_errores,
-        "total_inventario": total_transacciones_inv
+        "total_inventario": total_transacciones_inv,
+        "total_lineas": len(asientos)
     }
 
     return render_template(

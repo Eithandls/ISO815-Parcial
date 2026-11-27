@@ -2,54 +2,90 @@
 {% block title %}Integración Contable – ISO815{% endblock %}
 
 {% block content %}
-<!-- Estilos de impresión -->
 <style>
+/* ── Estilos propios de la vista de Integración Contable ── */
+.thead-contable th {
+    background-color: #e8f0fe;
+    color: #1a1a2e;
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 2px solid #4f86f7;
+    white-space: nowrap;
+}
+.tx-group-a { background-color: #ffffff; }
+.tx-group-b { background-color: #f8f9ff; }
+.tx-group-a:hover, .tx-group-b:hover { background-color: #eef2ff !important; }
+.badge-db  { background-color: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; font-weight: 700; }
+.badge-cr  { background-color: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; font-weight: 700; }
+.stat-card { transition: transform .15s, box-shadow .15s; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.1) !important; }
+#buscadorAsientos { max-width: 280px; }
+.tx-ref-pill {
+    display: inline-block;
+    background: #eff6ff;
+    color: #3b82f6;
+    border: 1px solid #bfdbfe;
+    border-radius: 20px;
+    padding: 1px 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.table tfoot td { font-size: 0.85rem; border-top: 2px solid #4f86f7; }
+.card-header-tabla { background: linear-gradient(90deg,#f0f4ff 0%,#fff 100%); }
+
+/* ── Impresión ── */
 @media print {
-    .no-print { display: none !important; }
+    .no-print, nav, .sidebar, .page-header .btn { display: none !important; }
     .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
-    body { background: white !important; }
-    .page-header, .resumen-cards, .estado-servicio { margin-bottom: 1rem !important; }
-    table { font-size: 11px !important; }
+    body { background: #fff !important; font-size: 11px !important; }
+    .thead-contable th { background-color: #c8d8f8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .badge-db  { background-color: #d1fae5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .badge-cr  { background-color: #dbeafe !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
 
-<!-- ── ENCABEZADO ── -->
-<div class="page-header d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+<!-- ══ ENCABEZADO ══ -->
+<div class="page-header d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <h2 class="mb-0 fw-bold">
-            <i class="bi bi-diagram-3 me-2 text-primary"></i>Integración Contable
+        <h2 class="mb-1 fw-bold text-dark">
+            <i class="bi bi-journal-bookmark me-2 text-primary"></i>Integración Contable
         </h2>
-        <p class="text-muted mb-0 mt-1 small">
-            Registro automático del impacto contable de cada movimiento de inventario — procesado por el servicio C# / ASP.NET Core.
+        <p class="text-muted mb-0 small">
+            Registro automático del impacto contable por cada movimiento de inventario — procesado por el microservicio C# / ASP.NET Core.
         </p>
     </div>
-    <div class="d-flex gap-2 flex-wrap no-print">
+    <div class="d-flex gap-2 flex-wrap no-print align-items-center">
         <a href="{{ url_for('contabilidad_vista') }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
         </a>
         <div class="btn-group">
             <button class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-download me-1"></i>Exportar
+                <i class="bi bi-download me-1"></i>Exportar / Imprimir
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow">
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                <li><h6 class="dropdown-header small text-uppercase text-muted">Exportar como</h6></li>
                 <li>
-                    <a class="dropdown-item" href="#" onclick="exportarPDF()">
-                        <i class="bi bi-file-earmark-pdf text-danger me-2"></i>Descargar PDF
+                    <a class="dropdown-item py-2" href="#" onclick="exportarPDF()">
+                        <i class="bi bi-file-earmark-pdf text-danger me-2"></i>PDF — Libro Diario
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item" href="#" onclick="window.print()">
-                        <i class="bi bi-printer text-secondary me-2"></i>Imprimir
+                    <a class="dropdown-item py-2" href="#" onclick="exportarCSV()">
+                        <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>CSV — Hoja de cálculo
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item" href="#" onclick="exportarCSV()">
-                        <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Exportar CSV
+                    <a class="dropdown-item py-2" href="#" onclick="exportarJSON()">
+                        <i class="bi bi-filetype-json text-warning me-2"></i>JSON — Datos en bruto
                     </a>
                 </li>
+                <li><hr class="dropdown-divider"></li>
                 <li>
-                    <a class="dropdown-item" href="#" onclick="exportarJSON()">
-                        <i class="bi bi-filetype-json text-warning me-2"></i>Exportar JSON
+                    <a class="dropdown-item py-2" href="#" onclick="window.print()">
+                        <i class="bi bi-printer text-secondary me-2"></i>Imprimir vista actual
                     </a>
                 </li>
             </ul>
@@ -57,26 +93,29 @@
     </div>
 </div>
 
-<!-- ── A. ESTADO DEL SERVICIO ── -->
-<div class="card shadow-sm mb-4 border-0 estado-servicio">
+<!-- ══ A. ESTADO DEL SERVICIO ══ -->
+<div class="card shadow-sm mb-4 border-0">
     <div class="card-body p-3">
         <div class="row align-items-center g-3">
             <div class="col-auto">
                 <div class="rounded-circle p-3 {% if ws_online %}bg-success bg-opacity-10{% else %}bg-danger bg-opacity-10{% endif %}">
-                    <i class="bi {% if ws_online %}bi-wifi text-success{% else %}bi-wifi-off text-danger{% endif %} fs-3"></i>
+                    <i class="bi {% if ws_online %}bi-cloud-check text-success{% else %}bi-cloud-slash text-danger{% endif %} fs-2"></i>
                 </div>
             </div>
             <div class="col">
-                <div class="fw-bold text-dark mb-0">Servicio de Integración Contable – C# / ASP.NET Core</div>
-                <small class="text-muted">Microservicio interno que procesa el impacto contable de las operaciones de inventario.</small>
+                <div class="fw-bold text-dark">Servicio de Integración Contable — C# / ASP.NET Core</div>
+                <small class="text-muted">
+                    Microservicio interno (puerto 5050) que procesa el impacto contable de cada operación de inventario.
+                    El usuario accede únicamente a <strong>localhost:5000</strong>.
+                </small>
             </div>
             <div class="col-auto">
                 {% if ws_online %}
-                    <span class="badge bg-success py-2 px-3">
+                    <span class="badge bg-success py-2 px-3 fs-6">
                         <i class="bi bi-broadcast me-1"></i>Activo
                     </span>
                 {% else %}
-                    <span class="badge bg-danger py-2 px-3">
+                    <span class="badge bg-danger py-2 px-3 fs-6">
                         <i class="bi bi-slash-circle me-1"></i>Inactivo
                     </span>
                 {% endif %}
@@ -84,130 +123,137 @@
         </div>
 
         {% if ws_online %}
-        <div class="row g-3 mt-1 border-top pt-3">
-            <div class="col-sm-3 text-center">
-                <small class="text-muted d-block text-uppercase" style="font-size:0.7rem;letter-spacing:.05em;">Estado</small>
+        <div class="row g-2 mt-1 pt-2 border-top text-center">
+            <div class="col-sm-3">
+                <small class="text-muted d-block" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;">Estado</small>
                 <span class="text-success fw-semibold small">{{ info_servicio.estado or 'Activo' }}</span>
             </div>
-            <div class="col-sm-3 text-center">
-                <small class="text-muted d-block text-uppercase" style="font-size:0.7rem;letter-spacing:.05em;">Puerto (Interno)</small>
+            <div class="col-sm-3">
+                <small class="text-muted d-block" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;">Puerto Interno</small>
                 <code class="small">5050</code>
             </div>
-            <div class="col-sm-3 text-center">
-                <small class="text-muted d-block text-uppercase" style="font-size:0.7rem;letter-spacing:.05em;">TX Contabilizadas</small>
+            <div class="col-sm-3">
+                <small class="text-muted d-block" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;">TX Contabilizadas</small>
                 <span class="fw-bold text-dark">{{ info_servicio.totalContabilizados or 0 }}</span>
             </div>
-            <div class="col-sm-3 text-center">
-                <small class="text-muted d-block text-uppercase" style="font-size:0.7rem;letter-spacing:.05em;">Última Comunicación</small>
+            <div class="col-sm-3">
+                <small class="text-muted d-block" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;">Última Comunicación</small>
                 <span class="text-dark small">{{ info_servicio.ultimaComunicacion or 'N/A' }}</span>
             </div>
         </div>
         {% else %}
         <div class="alert alert-warning mt-2 mb-0 py-2 px-3 small no-print">
             <i class="bi bi-terminal me-2"></i>
-            Para activar el servicio: <code>dotnet run --project ContabilidadService</code>
-            — El servicio corre internamente en el puerto 5050 y no es necesario acceder a él directamente.
+            Inicie el servicio con: <code>dotnet run --project ContabilidadService</code>
         </div>
         {% endif %}
     </div>
 </div>
 
-<!-- ── B. RESUMEN DE OPERACIONES ── -->
-<div class="row g-3 mb-4 resumen-cards">
+<!-- ══ B. RESUMEN ══ -->
+<div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid #198754 !important;">
-            <div class="card-body d-flex align-items-center gap-3">
+        <div class="card border-0 shadow-sm h-100 stat-card" style="border-left:4px solid #198754 !important;">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
                 <div class="rounded-circle bg-success bg-opacity-10 p-3">
-                    <i class="bi bi-check2-circle text-success fs-4"></i>
+                    <i class="bi bi-check2-circle text-success fs-3"></i>
                 </div>
                 <div>
-                    <div class="text-muted small text-uppercase" style="font-size:0.7rem;letter-spacing:.05em;">Contabilizadas</div>
-                    <div class="fs-3 fw-bold text-success lh-1">{{ resumen.contabilizados }}</div>
+                    <div class="text-muted" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;">Contabilizadas</div>
+                    <div class="fs-2 fw-bold text-success lh-1">{{ resumen.contabilizados }}</div>
                     <small class="text-muted">transacciones de inventario</small>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid #fd7e14 !important;">
-            <div class="card-body d-flex align-items-center gap-3">
+        <div class="card border-0 shadow-sm h-100 stat-card" style="border-left:4px solid #fd7e14 !important;">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
                 <div class="rounded-circle bg-warning bg-opacity-10 p-3">
-                    <i class="bi bi-clock-history text-warning fs-4"></i>
+                    <i class="bi bi-clock-history text-warning fs-3"></i>
                 </div>
                 <div>
-                    <div class="text-muted small text-uppercase" style="font-size:0.7rem;letter-spacing:.05em;">Pendientes</div>
-                    <div class="fs-3 fw-bold text-warning lh-1">{{ resumen.pendientes }}</div>
+                    <div class="text-muted" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;">Pendientes</div>
+                    <div class="fs-2 fw-bold text-warning lh-1">{{ resumen.pendientes }}</div>
                     <small class="text-muted">sin sincronizar</small>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid #dc3545 !important;">
-            <div class="card-body d-flex align-items-center gap-3">
+        <div class="card border-0 shadow-sm h-100 stat-card" style="border-left:4px solid #dc3545 !important;">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
                 <div class="rounded-circle bg-danger bg-opacity-10 p-3">
-                    <i class="bi bi-shield-x text-danger fs-4"></i>
+                    <i class="bi bi-shield-x text-danger fs-3"></i>
                 </div>
                 <div>
-                    <div class="text-muted small text-uppercase" style="font-size:0.7rem;letter-spacing:.05em;">Errores</div>
-                    <div class="fs-3 fw-bold text-danger lh-1">{{ resumen.errores }}</div>
-                    <small class="text-muted">rechazos o fallos</small>
+                    <div class="text-muted" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;">Errores / Rechazos</div>
+                    <div class="fs-2 fw-bold text-danger lh-1">{{ resumen.errores }}</div>
+                    <small class="text-muted">validaciones fallidas</small>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ── C. HISTORIAL DE ASIENTOS CONTABLES ── -->
+<!-- ══ C. LIBRO DIARIO ══ -->
 <div class="card shadow-sm" id="tabla-asientos">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-            <h5 class="mb-0 fw-semibold">
-                <i class="bi bi-journal-text me-2 text-primary"></i>Libro Diario – Asientos Contables
-            </h5>
-            <small class="text-muted">
-                Cada transacción de inventario genera dos líneas: débito (DB) y crédito (CR).
-            </small>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-light text-dark border">
-                {{ resumen.total_lineas }} líneas / {{ resumen.contabilizados }} transacciones
-            </span>
+    <div class="card-header card-header-tabla py-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="bi bi-journal-text me-2 text-primary"></i>Libro Diario — Asientos Contables
+                </h5>
+                <small class="text-muted">
+                    Cada transacción genera dos líneas:
+                    <span class="badge-db rounded px-2 py-1 mx-1">DB Débito</span> y
+                    <span class="badge-cr rounded px-2 py-1 mx-1">CR Crédito</span>
+                </small>
+            </div>
+            <div class="d-flex align-items-center gap-2 no-print flex-wrap">
+                <input type="text" id="buscadorAsientos" class="form-control form-control-sm"
+                       placeholder="Buscar en asientos..." oninput="filtrarTabla(this.value)">
+                <span class="badge bg-light text-dark border" id="contadorFilas">
+                    {{ resumen.total_lineas }} líneas
+                </span>
+            </div>
         </div>
     </div>
 
     <div class="card-body p-0">
         {% if asientos %}
         <div class="table-responsive">
-            <table class="table table-hover table-bordered mb-0 align-middle" id="tablaAsientos" style="font-size:0.875rem;">
-                <thead class="table-dark">
+            <table class="table mb-0 align-middle" id="tablaAsientos" style="font-size:0.875rem;">
+                <thead class="thead-contable">
                     <tr>
-                        <th class="text-center" style="width:80px;">ID Asiento</th>
-                        <th>Descripción</th>
+                        <th class="text-center ps-3" style="width:85px;">ID Asiento</th>
+                        <th style="min-width:220px;">Descripción</th>
                         <th class="text-center" style="width:120px;">ID Tipo Inv.</th>
-                        <th style="width:130px;">Cuenta Contable</th>
-                        <th class="text-center" style="width:80px;">Movim. (DB/CR)</th>
-                        <th style="width:155px;">Fecha Asiento</th>
-                        <th class="text-end" style="width:120px;">Monto Asiento</th>
+                        <th class="text-center" style="width:130px;">Cuenta Contable</th>
+                        <th class="text-center" style="width:95px;" data-bs-toggle="tooltip" title="DB = Débito  |  CR = Crédito">
+                            Movim. <i class="bi bi-info-circle text-primary" style="font-size:.8rem;"></i>
+                        </th>
+                        <th style="width:160px;">Fecha Asiento</th>
+                        <th class="text-end" style="width:125px;">Monto Asiento</th>
                         <th class="text-center" style="width:120px;">Estado</th>
                     </tr>
                 </thead>
-                <tbody>
-                    {% set ns = namespace(prev_tx=None) %}
+                <tbody id="cuerpoTabla">
+                    {% set ns = namespace(prev_tx=None, grupo=0) %}
                     {% for a in asientos %}
                     {% set tx_id = a.transaccionId or a.TransaccionId %}
-                    {% set es_nueva_tx = (tx_id != ns.prev_tx) %}
-                    {% set ns.prev_tx = tx_id %}
-                    <tr class="{% if es_nueva_tx and not loop.first %}border-top-2{% endif %}">
-                        <td class="text-center fw-bold text-secondary">
-                            #{{ a.id or a.Id }}
-                        </td>
+                    {% if tx_id != ns.prev_tx %}
+                        {% set ns.grupo = ns.grupo + 1 %}
+                        {% set ns.prev_tx = tx_id %}
+                    {% endif %}
+                    <tr class="{% if ns.grupo is odd %}tx-group-a{% else %}tx-group-b{% endif %}">
+                        <td class="text-center fw-bold text-dark ps-3">#{{ a.id or a.Id }}</td>
                         <td>
-                            <span class="text-dark fw-semibold">{{ a.descripcion or a.Descripcion }}</span>
+                            <span class="text-dark">{{ a.descripcion or a.Descripcion }}</span>
                             <br>
-                            <small class="text-muted">
-                                <i class="bi bi-link-45deg"></i>TX #{{ '%03d'|format((tx_id or 0)|int) }}
-                            </small>
+                            <span class="tx-ref-pill mt-1">
+                                <i class="bi bi-link-45deg"></i> TX #{{ '%03d'|format((tx_id or 0)|int) }}
+                            </span>
                         </td>
                         <td class="text-center">
                             {% set tipo_inv_id = a.idTipoInventario or a.IdTipoInventario or 0 %}
@@ -215,29 +261,29 @@
                                 TI-{{ '%02d'|format(tipo_inv_id|int) }}
                             </span>
                         </td>
-                        <td>
-                            <code class="text-dark fw-semibold">{{ a.cuentaContable or a.CuentaContable }}</code>
+                        <td class="text-center">
+                            <code class="text-dark fw-bold" style="font-size:.85rem;">{{ a.cuentaContable or a.CuentaContable }}</code>
                         </td>
                         <td class="text-center">
                             {% set mov = a.tipoMovimientoContable or a.TipoMovimientoContable or 'DB' %}
                             {% if mov == 'DB' %}
-                                <span class="badge bg-success py-1 px-2" style="font-size:0.8rem;">
-                                    <i class="bi bi-arrow-down-right me-1"></i>DB
+                                <span class="badge-db rounded px-2 py-1" style="font-size:.8rem;">
+                                    <i class="bi bi-arrow-down-circle me-1"></i>DB
                                 </span>
                             {% else %}
-                                <span class="badge bg-info text-dark py-1 px-2" style="font-size:0.8rem;">
-                                    <i class="bi bi-arrow-up-left me-1"></i>CR
+                                <span class="badge-cr rounded px-2 py-1" style="font-size:.8rem;">
+                                    <i class="bi bi-arrow-up-circle me-1"></i>CR
                                 </span>
                             {% endif %}
                         </td>
-                        <td class="text-muted small">{{ a.fecha or a.Fecha }}</td>
-                        <td class="text-end fw-bold text-success">
+                        <td class="text-dark small">{{ a.fecha or a.Fecha }}</td>
+                        <td class="text-end fw-bold text-dark">
                             ${{ '%.2f'|format((a.monto or a.Monto)|float) }}
                         </td>
                         <td class="text-center">
                             {% set estado = a.estado or a.Estado %}
                             {% if estado == 'Contabilizado' %}
-                                <span class="badge bg-success">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">
                                     <i class="bi bi-check2 me-1"></i>{{ estado }}
                                 </span>
                             {% else %}
@@ -247,12 +293,13 @@
                     </tr>
                     {% endfor %}
                 </tbody>
-                <tfoot class="table-light">
-                    <tr>
-                        <td colspan="6" class="text-end fw-bold text-muted">Total registrado:</td>
-                        <td class="text-end fw-bold text-dark">
-                            ${{ '%.2f'|format(asientos | sum(attribute='monto') if asientos[0] is mapping and 'monto' in asientos[0] else 0.0) }}
+                <tfoot>
+                    <tr class="table-light">
+                        <td colspan="6" class="text-end fw-semibold text-muted pe-3">
+                            <small class="text-muted fst-italic me-2">* Suma de todas las líneas de asiento</small>
+                            Total acumulado:
                         </td>
+                        <td class="text-end fw-bold text-dark" id="totalAsientos">calculando…</td>
                         <td></td>
                     </tr>
                 </tfoot>
@@ -262,20 +309,20 @@
         {% else %}
         <!-- Estado vacío -->
         <div class="text-center py-5 text-muted">
-            <i class="bi bi-journal-x fs-1 d-block mb-2 text-secondary"></i>
+            <i class="bi bi-journal-x fs-1 d-block mb-3 text-secondary opacity-50"></i>
             {% if ws_online %}
-                No hay asientos registrados en el microservicio C# aún.
+                <strong>No hay asientos registrados aún.</strong>
                 <br><small>Registre una transacción de inventario para generar el primer asiento contable.</small>
             {% else %}
-                El servicio de integración contable no está disponible (puerto 5050).
-                <br><small>Inicie el servicio con: <code>dotnet run --project ContabilidadService</code></small>
+                <strong>El servicio de integración contable no está disponible.</strong>
+                <br><small>Inicie el servicio: <code>dotnet run --project ContabilidadService</code></small>
             {% endif %}
         </div>
         {% endif %}
     </div>
 </div>
 
-<!-- ── SCRIPTS DE EXPORTACIÓN ── -->
+<!-- ══ SCRIPTS ══ -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
@@ -283,33 +330,80 @@
 // Datos JSON de los asientos inyectados desde Flask
 const asientosData = {{ asientos | tojson }};
 
+// ── Calcular total en pie de tabla (via JS para evitar problemas con el filtro Jinja) ──
+(function calcularTotal() {
+    const total = asientosData.reduce((acc, a) => acc + parseFloat(a.monto || a.Monto || 0), 0);
+    const el = document.getElementById('totalAsientos');
+    if (el) el.textContent = '$' + total.toFixed(2);
+})();
+
+// ── Tooltips Bootstrap ──
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+        new bootstrap.Tooltip(el);
+    });
+});
+
+// ── Buscador en tiempo real ──
+function filtrarTabla(termino) {
+    const filas = document.querySelectorAll('#cuerpoTabla tr');
+    const q = termino.trim().toLowerCase();
+    let visibles = 0;
+    filas.forEach(tr => {
+        const texto = tr.textContent.toLowerCase();
+        const mostrar = q === '' || texto.includes(q);
+        tr.style.display = mostrar ? '' : 'none';
+        if (mostrar) visibles++;
+    });
+    const contador = document.getElementById('contadorFilas');
+    if (contador) {
+        contador.textContent = q === ''
+            ? `${filas.length} líneas`
+            : `${visibles} de ${filas.length} líneas`;
+    }
+    // Recalcular total filtrado
+    let totalFiltrado = 0;
+    filas.forEach((tr, i) => {
+        if (tr.style.display !== 'none' && asientosData[i]) {
+            totalFiltrado += parseFloat(asientosData[i].monto || asientosData[i].Monto || 0);
+        }
+    });
+    const totalEl = document.getElementById('totalAsientos');
+    if (totalEl) totalEl.textContent = '$' + totalFiltrado.toFixed(2);
+}
+
+// ── Exportar PDF ──
 function exportarPDF() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
 
-    doc.setFontSize(14);
+    // Encabezado
+    doc.setFillColor(79, 134, 247);
+    doc.rect(0, 0, doc.internal.pageSize.width, 56, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
-    doc.text('Libro Diario – Asientos Contables', 40, 40);
+    doc.text('Libro Diario – Asientos Contables', 40, 28);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100);
-    doc.text('Sistema Integral de Gestión de Inventario ISO815', 40, 56);
-    doc.text('Generado: ' + new Date().toLocaleString('es-GT'), 40, 68);
+    doc.text('Sistema Integral de Gestión de Inventario ISO815', 40, 44);
+    doc.setTextColor(220, 220, 220);
+    doc.text('Generado: ' + new Date().toLocaleString('es-GT'), doc.internal.pageSize.width - 200, 44);
 
     const columnas = [
         { header: 'ID Asiento', dataKey: 'id' },
         { header: 'Descripción', dataKey: 'desc' },
         { header: 'ID Tipo Inv.', dataKey: 'tipoInv' },
         { header: 'Cuenta Contable', dataKey: 'cuenta' },
-        { header: 'DB / CR', dataKey: 'mov' },
-        { header: 'Fecha', dataKey: 'fecha' },
-        { header: 'Monto', dataKey: 'monto' },
+        { header: 'Movimiento', dataKey: 'mov' },
+        { header: 'Fecha Asiento', dataKey: 'fecha' },
+        { header: 'Monto Asiento', dataKey: 'monto' },
         { header: 'Estado', dataKey: 'estado' }
     ];
 
     const filas = asientosData.map(a => ({
         id: '#' + (a.id || a.Id || ''),
-        desc: (a.descripcion || a.Descripcion || ''),
+        desc: (a.descripcion || a.Descripcion || '').substring(0, 60),
         tipoInv: 'TI-' + String(a.idTipoInventario || a.IdTipoInventario || 0).padStart(2, '0'),
         cuenta: a.cuentaContable || a.CuentaContable || '',
         mov: a.tipoMovimientoContable || a.TipoMovimientoContable || '',
@@ -318,27 +412,33 @@ function exportarPDF() {
         estado: a.estado || a.Estado || ''
     }));
 
+    const total = asientosData.reduce((s, a) => s + parseFloat(a.monto || a.Monto || 0), 0);
+
     doc.autoTable({
-        startY: 82,
+        startY: 70,
         columns: columnas,
         body: filas,
-        headStyles: { fillColor: [30, 64, 175], textColor: 255, fontStyle: 'bold', fontSize: 8 },
+        foot: [[{ content: 'Total acumulado', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } }, '$' + total.toFixed(2), '']],
+        headStyles: { fillColor: [79, 134, 247], textColor: 255, fontStyle: 'bold', fontSize: 8 },
         bodyStyles: { fontSize: 8 },
-        alternateRowStyles: { fillColor: [245, 247, 255] },
+        footStyles: { fillColor: [232, 240, 254], textColor: [26, 26, 46], fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 249, 255] },
         columnStyles: {
-            id: { halign: 'center', cellWidth: 55 },
+            id:      { halign: 'center', cellWidth: 55 },
             tipoInv: { halign: 'center', cellWidth: 60 },
-            mov: { halign: 'center', cellWidth: 45 },
-            monto: { halign: 'right', cellWidth: 70 },
-            estado: { halign: 'center', cellWidth: 75 },
-            cuenta: { cellWidth: 80 }
+            mov:     { halign: 'center', cellWidth: 55 },
+            monto:   { halign: 'right',  cellWidth: 80 },
+            estado:  { halign: 'center', cellWidth: 80 },
+            cuenta:  { halign: 'center', cellWidth: 80 },
+            fecha:   { cellWidth: 110 }
         },
         margin: { left: 40, right: 40 }
     });
 
-    doc.save('asientos_contables_ISO815.pdf');
+    doc.save('libro_diario_ISO815_' + new Date().toISOString().slice(0,10) + '.pdf');
 }
 
+// ── Exportar CSV ──
 function exportarCSV() {
     const encabezados = ['ID Asiento','Descripción','ID Tipo Inventario','Cuenta Contable','Tipo Movimiento (DB/CR)','Fecha Asiento','Monto Asiento','Estado'];
     const filas = asientosData.map(a => [
@@ -352,23 +452,19 @@ function exportarCSV() {
         a.estado || a.Estado || ''
     ]);
     const csv = [encabezados.join(','), ...filas.map(f => f.join(','))].join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'asientos_contables_ISO815.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    descargar('\uFEFF' + csv, 'libro_diario_ISO815.csv', 'text/csv;charset=utf-8;');
 }
 
+// ── Exportar JSON ──
 function exportarJSON() {
-    const json = JSON.stringify(asientosData, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
+    descargar(JSON.stringify(asientosData, null, 2), 'libro_diario_ISO815.json', 'application/json');
+}
+
+function descargar(contenido, nombre, tipo) {
+    const blob = new Blob([contenido], { type: tipo });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = 'asientos_contables_ISO815.json';
-    a.click();
+    a.href = url; a.download = nombre; a.click();
     URL.revokeObjectURL(url);
 }
 </script>
